@@ -10,6 +10,7 @@ func _ready() -> void:
     fire_interval = 1.0
     bullet_speed = 340.0
     fire_cooldown = 0.3
+    sync_collision_radius_to_visuals()
     hp = max_hp
 
 func _process(delta: float) -> void:

@@ -18,6 +18,31 @@ func _has_visible_visual(root: Node) -> bool:
             return true
     return false
 
+func _get_visual_radius(root: Node) -> float:
+    var radius := 0.0
+    if root is Polygon2D:
+        for point in root.polygon:
+            radius = max(radius, point.length())
+    for child in root.get_children():
+        radius = max(radius, _get_visual_radius(child))
+    return radius
+
+func _assert_enemy_hit_radius_matches_visual(enemy: Node, label: String, failures: Array[String]) -> void:
+    if enemy == null:
+        failures.append("%s missing from visual hit radius harness" % label)
+        return
+    await tree.process_frame
+    var visual_radius := _get_visual_radius(enemy)
+    var hit_radius := float(enemy.get("collision_radius"))
+    if hit_radius + 0.1 < visual_radius:
+        failures.append(
+            "%s hit radius %.1f is smaller than visible radius %.1f" % [
+                label,
+                hit_radius,
+                visual_radius
+            ]
+        )
+
 func run() -> Array[String]:
     var failures: Array[String] = []
     var player_scene := load("res://scenes/player/player.tscn")
@@ -256,6 +281,25 @@ func run() -> Array[String]:
                 if special_bullet == null or special_bullet.get_parent() != game_root:
                     failures.append("%s did not produce automatic projectile pressure" % enemy_name)
             special_enemy.queue_free()
+            await tree.process_frame
+
+        var visual_hit_scenes := {
+            "EnemyBase": enemy_scene,
+            "EliteSwordwheel": special_ranged_scenes["EliteSwordwheel"],
+            "EliteThunderSigils": special_ranged_scenes["EliteThunderSigils"],
+            "BossSwordDemon": special_ranged_scenes["BossSwordDemon"],
+            "BossFallenImmortal": special_ranged_scenes["BossFallenImmortal"]
+        }
+        for enemy_name in visual_hit_scenes.keys():
+            var visual_scene: PackedScene = visual_hit_scenes[enemy_name]
+            if visual_scene == null:
+                failures.append("%s scene missing from visual hit radius harness" % enemy_name)
+                continue
+            var visual_enemy: Area2D = visual_scene.instantiate()
+            visual_enemy.name = "%sVisualHitProbe" % enemy_name
+            game_root.add_child(visual_enemy)
+            await _assert_enemy_hit_radius_matches_visual(visual_enemy, enemy_name, failures)
+            visual_enemy.queue_free()
             await tree.process_frame
 
     game_root.queue_free()

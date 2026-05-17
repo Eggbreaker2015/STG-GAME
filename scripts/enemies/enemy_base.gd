@@ -24,6 +24,7 @@ var bullet_speed := 0.0
 var fire_cooldown := 0.0
 
 func _ready() -> void:
+    sync_collision_radius_to_visuals()
     hp = max_hp
 
 func configure_from_wave(
@@ -45,6 +46,18 @@ func configure_from_wave(
     global_position = spawn_position
     hp = max_hp
     is_wave_configured = true
+
+func sync_collision_radius_to_visuals() -> void:
+    collision_radius = max(collision_radius, _get_visible_body_radius(self))
+
+func _get_visible_body_radius(root: Node) -> float:
+    var radius := 0.0
+    if root is Polygon2D:
+        for point in root.polygon:
+            radius = max(radius, point.length())
+    for child in root.get_children():
+        radius = max(radius, _get_visible_body_radius(child))
+    return radius
 
 func _process(delta: float) -> void:
     age += delta
