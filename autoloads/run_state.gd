@@ -24,3 +24,6 @@ func reset_run() -> void:
 func register_upgrade(id: String) -> void:
     if not selected_upgrades.has(id):
         selected_upgrades.append(id)
+
+func allows_normal_wave_spawns() -> bool:
+    return phase == "normal"

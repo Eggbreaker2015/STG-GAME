@@ -33,8 +33,8 @@ func run() -> Array[String]:
             failures.append("wave timeline is empty")
         else:
             var last_time := float(timeline[timeline.size() - 1].get("time", 0.0))
-            if last_time < 480.0:
-                failures.append("wave timeline does not sustain the run past the short MVP arc")
+            if last_time < 720.0:
+                failures.append("wave timeline still undershoots the intended long-form arc")
 
             var boss_prep_time := -1.0
             var final_boss_prep_time := -1.0
@@ -52,6 +52,8 @@ func run() -> Array[String]:
                 failures.append("stage boss prep event missing from timeline")
             if final_boss_prep_time < 0.0:
                 failures.append("final boss prep event missing from timeline")
+            elif final_boss_prep_time < 720.0:
+                failures.append("final boss prep still arrives too early in the run arc")
             elif boss_prep_time >= 0.0 and final_boss_prep_time <= boss_prep_time + 60.0:
                 failures.append("final boss still arrives too soon after the stage boss node")
             if post_boss_waves == 0:
@@ -203,6 +205,41 @@ func run() -> Array[String]:
         tree.paused = false
 
     boss_prep_root.queue_free()
+    await tree.process_frame
+
+    var gated_spawn_root: Node2D = game_root_scene.instantiate()
+    tree.root.add_child(gated_spawn_root)
+    tree.current_scene = gated_spawn_root
+    await tree.process_frame
+    await tree.process_frame
+
+    var gated_run_state: Node = tree.root.get_node_or_null("RunState")
+    var gated_spawn_director: Node = gated_spawn_root.get_node_or_null("SpawnDirector")
+    if gated_run_state == null or gated_spawn_director == null:
+        failures.append("special-node spawn gate harness missing run state or spawn director")
+    else:
+        for child in gated_spawn_root.get_children():
+            if String(child.name).begins_with("EnemyBase"):
+                child.queue_free()
+        await tree.process_frame
+
+        gated_spawn_director.timeline = [{"time": 0.0, "kind": "normal_wave", "enemy": "line_basic", "count": 1}]
+        gated_spawn_director.elapsed = 0.0
+        gated_spawn_director.next_event_index = 0
+        gated_run_state.phase = "boss"
+        gated_spawn_director._process(0.1)
+        await tree.process_frame
+        if gated_spawn_root.get_node_or_null("EnemyBase") != null:
+            failures.append("normal wave spawned while a special boss node was active")
+        if int(gated_spawn_director.next_event_index) != 0:
+            failures.append("spawn director advanced normal-wave timeline during a special boss node")
+
+        gated_run_state.phase = "normal"
+        gated_spawn_director._process(0.1)
+        await tree.process_frame
+        if gated_spawn_root.get_node_or_null("EnemyBase") == null:
+            failures.append("gated normal wave did not resume once the special node ended")
+    gated_spawn_root.queue_free()
     await tree.process_frame
 
     var stage_reward_root: Node2D = game_root_scene.instantiate()

@@ -17,7 +17,14 @@ const MVP_TIMELINE := [
     {"time": 442.0, "kind": "elite_prep"},
     {"time": 475.0, "kind": "normal_wave", "enemy": "side_dive", "count": 10},
     {"time": 510.0, "kind": "normal_wave", "enemy": "turret_medium", "count": 5},
-    {"time": 560.0, "kind": "final_boss_prep"}
+    {"time": 548.0, "kind": "normal_wave", "enemy": "line_basic", "count": 12},
+    {"time": 585.0, "kind": "normal_wave", "enemy": "side_dive", "count": 10},
+    {"time": 620.0, "kind": "normal_wave", "enemy": "turret_medium", "count": 6},
+    {"time": 660.0, "kind": "elite_prep"},
+    {"time": 698.0, "kind": "normal_wave", "enemy": "line_basic", "count": 14},
+    {"time": 735.0, "kind": "normal_wave", "enemy": "side_dive", "count": 12},
+    {"time": 770.0, "kind": "normal_wave", "enemy": "turret_medium", "count": 6},
+    {"time": 810.0, "kind": "final_boss_prep"}
 ]
 
 func get_mvp_timeline() -> Array:
