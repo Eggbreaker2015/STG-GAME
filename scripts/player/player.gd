@@ -23,7 +23,5 @@ func can_take_hit() -> bool:
 func take_hit() -> void:
     if not can_take_hit():
         return
-    var run_state := get_node_or_null("/root/RunState")
-    if run_state != null:
-        run_state.hp -= 1
+    RunState.hp -= 1
     invuln_left = invuln_seconds
