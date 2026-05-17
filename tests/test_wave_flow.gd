@@ -69,6 +69,22 @@ func run() -> Array[String]:
         failures.append("game root scene missing")
         return failures
 
+    var movement_library := load("res://scripts/enemies/movement_library.gd")
+    if movement_library == null:
+        failures.append("movement library missing")
+    else:
+        var dive_velocity: Vector2 = movement_library.get_velocity("dive", Vector2(160, 180), 0.35, 200.0, Vector2(520, 860), 1.0)
+        if abs(dive_velocity.x) < 0.01:
+            failures.append("dive movement did not produce a distinct lateral dive vector")
+
+        var hover_velocity: Vector2 = movement_library.get_velocity("hover_fire", Vector2(300, 340), 1.1, 180.0, Vector2(360, 980), -1.0)
+        if hover_velocity.length() <= 0.01 or hover_velocity.y <= 0.0:
+            failures.append("hover fire movement did not keep a readable hovering descent")
+
+        var turret_drift_velocity: Vector2 = movement_library.get_velocity("turret_drift", Vector2(420, 260), 0.9, 180.0, Vector2.ZERO, 1.0)
+        if abs(turret_drift_velocity.x) < 0.01:
+            failures.append("turret drift movement did not add a lateral drift pattern")
+
     var elite_swordwheel_scene := load("res://scenes/enemies/elite_swordwheel.tscn")
     if elite_swordwheel_scene == null:
         failures.append("elite swordwheel scene missing")
@@ -116,6 +132,7 @@ func run() -> Array[String]:
     if run_state == null:
         failures.append("run state missing from smoke harness")
     else:
+        var phase_controller: Node = game_root.get_node_or_null("PhaseController")
         var player_build: Node = game_root.get_node_or_null("Player/PlayerBuild")
         var weapon: Node = game_root.get_node_or_null("Player/Weapon")
         if player_build == null or weapon == null:
@@ -161,7 +178,24 @@ func run() -> Array[String]:
             failures.append("final boss defeat did not mark the run as victory")
         if victory_overlay == null or not victory_overlay.visible:
             failures.append("victory result overlay did not appear")
+        else:
+            var summary_label := victory_overlay.get_node_or_null("PanelContainer/MarginContainer/VBoxContainer/SummaryLabel")
+            if not (summary_label is Label) or String(summary_label.text).strip_edges().is_empty():
+                failures.append("victory result overlay did not show a post-run summary")
+            elif not String(summary_label.text).contains("Level"):
+                failures.append("victory result overlay summary omitted run progression details")
         tree.paused = false
+
+        if phase_controller == null:
+            failures.append("phase controller missing from runtime scheduler harness")
+        else:
+            phase_controller.timeline = [{"time": 0.0, "kind": "elite_prep"}]
+            phase_controller.elapsed = 0.0
+            phase_controller.next_event_index = 0
+            run_state.phase = "boss"
+            phase_controller._process(0.1)
+            if int(phase_controller.next_event_index) != 0:
+                failures.append("phase controller advanced special-node timeline during an active boss phase")
 
     game_root.queue_free()
     await tree.process_frame

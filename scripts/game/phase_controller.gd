@@ -14,6 +14,11 @@ func _ready() -> void:
         timeline = wave_catalog.get_mvp_timeline()
 
 func _process(delta: float) -> void:
+    var run_state := get_node_or_null("/root/RunState")
+    if run_state != null and run_state.has_method("allows_normal_wave_spawns"):
+        if not run_state.allows_normal_wave_spawns():
+            return
+
     elapsed += delta
     while next_event_index < timeline.size():
         var entry: Dictionary = timeline[next_event_index]

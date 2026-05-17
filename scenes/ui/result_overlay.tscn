@@ -58,6 +58,12 @@ horizontal_alignment = 1
 autowrap_mode = 3
 text = "Result copy"
 
+[node name="SummaryLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Time 00:00 | Level 0 | Upgrades 0"
+
 [node name="RestartButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Restart"

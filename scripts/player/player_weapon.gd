@@ -65,12 +65,18 @@ func refresh_from_build() -> void:
         - 0.015 * build.get_upgrade_stack("multi_strike")
     )
     current_bullet_speed += 70.0 * build.get_upgrade_stack("heavy_rounds")
+    current_bullet_speed += 110.0 * build.get_upgrade_stack("astral_forge")
     current_bullet_count += build.get_upgrade_stack("split_blade")
     current_bullet_count += build.get_upgrade_stack("multi_strike")
     current_bullet_count += build.get_upgrade_stack("twin_barrel")
     current_bullet_count += build.get_upgrade_stack("co_resonance")
+    current_bullet_count += build.get_upgrade_stack("astral_forge")
     current_spread = deg_to_rad(8.0 + 4.0 * build.get_upgrade_stack("wide_arc") + 2.0 * build.get_upgrade_stack("split_blade"))
-    current_pierce = build.get_upgrade_stack("pierce_rounds") + build.get_upgrade_stack("co_resonance")
+    current_pierce = (
+        build.get_upgrade_stack("pierce_rounds")
+        + build.get_upgrade_stack("co_resonance")
+        + build.get_upgrade_stack("astral_forge")
+    )
     current_ricochet = build.get_upgrade_stack("ricochet_rounds")
 
 func _get_shot_angle(index: int) -> float:

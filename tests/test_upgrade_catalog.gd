@@ -27,6 +27,14 @@ func run() -> Array[String]:
         failures.append("upgrade catalog missing boss reward builder")
         return failures
 
+    var starter_boss_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices([])
+    if starter_boss_rewards.is_empty():
+        failures.append("stage boss reward flow produced no boss rewards for an empty starter build")
+    elif starter_boss_rewards.any(func(id: String) -> bool:
+        return String(upgrade_catalog.get_upgrade_definition(id).get("group", "")) != "boss_pool"
+    ):
+        failures.append("stage boss reward fallback leaked regular upgrades instead of boss-only rewards")
+
     var thunder_only_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices(["thunder_call"])
     if thunder_only_rewards.size() != 1 or not thunder_only_rewards.has("thunder_echo"):
         failures.append("boss reward pool did not filter to eligible thunder reward")

@@ -4,7 +4,10 @@ const ENEMY_SCENE := preload("res://scenes/enemies/enemy_base.tscn")
 const XP_PICKUP_SCENE := preload("res://scenes/pickups/xp_pickup.tscn")
 const ENEMY_PRESETS := {
     "line_basic": {"move_speed": 170.0, "max_hp": 2, "xp_value": 10},
+    "dive": {"move_speed": 245.0, "max_hp": 3, "xp_value": 14},
+    "hover_fire": {"move_speed": 155.0, "max_hp": 4, "xp_value": 18, "fire_interval": 1.1, "bullet_speed": 340.0},
     "side_dive": {"move_speed": 230.0, "max_hp": 2, "xp_value": 12},
+    "turret_drift": {"move_speed": 125.0, "max_hp": 5, "xp_value": 22, "fire_interval": 1.0, "bullet_speed": 370.0},
     "turret_medium": {"move_speed": 115.0, "max_hp": 4, "xp_value": 20, "fire_interval": 1.2, "bullet_speed": 360.0}
 }
 
@@ -57,9 +60,19 @@ func _configure_enemy(enemy, enemy_id: String, index: int, count: int) -> void:
             var from_left := index % 2 == 0
             spawn_side = 1.0 if from_left else -1.0
             spawn_position = Vector2(80.0 if from_left else 640.0, -80.0 - 36.0 * index)
+        "dive":
+            var dive_from_left := index % 2 == 0
+            spawn_side = 1.0 if dive_from_left else -1.0
+            spawn_position = Vector2(120.0 if dive_from_left else 600.0, -90.0 - 28.0 * index)
+        "hover_fire":
+            spawn_side = 1.0 if index % 2 == 0 else -1.0
+            spawn_position = Vector2(170.0 + 120.0 * index, -120.0 - 24.0 * index)
         "turret_medium":
             spawn_side = 1.0 if index % 2 == 0 else -1.0
             spawn_position = Vector2(260.0 + 200.0 * index, -100.0)
+        "turret_drift":
+            spawn_side = 1.0 if index % 2 == 0 else -1.0
+            spawn_position = Vector2(200.0 + 140.0 * index, -110.0)
         _:
             spawn_side = -1.0 if index < count / 2 else 1.0
             var lane_positions: Array[float] = [120.0, 220.0, 320.0, 360.0, 460.0, 560.0]

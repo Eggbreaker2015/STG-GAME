@@ -28,8 +28,22 @@ const UPGRADE_DEFS := {
     "co_resonance": {"rarity": "core", "group": "boss_pool", "prerequisites": ["thunder_call", "sword_ring"]},
     "thunder_echo": {"rarity": "core", "group": "boss_pool", "prerequisites": ["thunder_call"]},
     "phoenix_aegis": {"rarity": "core", "group": "boss_pool", "prerequisites": ["flame_talisman"]},
-    "shadow_sync": {"rarity": "core", "group": "boss_pool", "prerequisites": ["shadow_clone"]}
+    "shadow_sync": {"rarity": "core", "group": "boss_pool", "prerequisites": ["shadow_clone"]},
+    "jade_aegis": {"rarity": "core", "group": "boss_pool", "prerequisites": []},
+    "astral_forge": {"rarity": "core", "group": "boss_pool", "prerequisites": []}
 }
+
+const BOSS_REWARD_POOL: Array[String] = [
+    "co_resonance",
+    "thunder_echo",
+    "phoenix_aegis",
+    "shadow_sync"
+]
+
+const BOSS_FALLBACK_POOL: Array[String] = [
+    "jade_aegis",
+    "astral_forge"
+]
 
 func get_regular_choices(selected: Array, run_time: float) -> Array[String]:
     var _unused_run_time := run_time
@@ -47,15 +61,20 @@ func get_regular_choices(selected: Array, run_time: float) -> Array[String]:
     return available.slice(0, min(3, available.size()))
 
 func get_boss_reward_choices(selected: Array) -> Array[String]:
-    var pool: Array[String] = ["co_resonance", "thunder_echo", "phoenix_aegis", "shadow_sync"]
-    pool = pool.filter(func(id: String) -> bool:
+    var pool: Array[String] = BOSS_REWARD_POOL.filter(func(id: String) -> bool:
         if selected.has(id):
             return false
         var definition: Dictionary = UPGRADE_DEFS.get(id, {})
         return _prerequisites_met(definition, selected)
-    )
+    ) as Array[String]
+    if not pool.is_empty():
+        pool.shuffle()
+        return pool.slice(0, min(3, pool.size()))
+    pool = BOSS_FALLBACK_POOL.filter(func(id: String) -> bool:
+        return not selected.has(id)
+    ) as Array[String]
     if pool.is_empty():
-        return get_regular_choices(selected, 0.0)
+        return []
     pool.shuffle()
     return pool.slice(0, min(3, pool.size()))
 
