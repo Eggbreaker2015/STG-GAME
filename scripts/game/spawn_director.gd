@@ -1,0 +1,63 @@
+extends Node
+
+const ENEMY_SCENE := preload("res://scenes/enemies/enemy_base.tscn")
+const XP_PICKUP_SCENE := preload("res://scenes/pickups/xp_pickup.tscn")
+const ENEMY_PRESETS := {
+    "line_basic": {"move_speed": 170.0, "max_hp": 2, "xp_value": 10},
+    "side_dive": {"move_speed": 230.0, "max_hp": 2, "xp_value": 12},
+    "turret_medium": {"move_speed": 115.0, "max_hp": 4, "xp_value": 20}
+}
+
+var timeline: Array = []
+var elapsed := 0.0
+var next_event_index := 0
+
+func _ready() -> void:
+    var wave_catalog := get_node_or_null("/root/WaveCatalog")
+    if wave_catalog != null and wave_catalog.has_method("get_mvp_timeline"):
+        timeline = wave_catalog.get_mvp_timeline()
+
+func _process(delta: float) -> void:
+    elapsed += delta
+    while next_event_index < timeline.size():
+        var entry: Dictionary = timeline[next_event_index]
+        if float(entry.get("time", INF)) > elapsed:
+            return
+        _run_entry(entry)
+        next_event_index += 1
+
+func _run_entry(entry: Dictionary) -> void:
+    if String(entry.get("kind", "")) != "normal_wave":
+        return
+    _spawn_wave(String(entry.get("enemy", "")), int(entry.get("count", 0)))
+
+func _spawn_wave(enemy_id: String, count: int) -> void:
+    if count <= 0:
+        return
+
+    for index in count:
+        var enemy := ENEMY_SCENE.instantiate()
+        _configure_enemy(enemy, enemy_id, index, count)
+        get_tree().current_scene.add_child(enemy)
+
+func _configure_enemy(enemy: Area2D, enemy_id: String, index: int, count: int) -> void:
+    var preset: Dictionary = ENEMY_PRESETS.get(enemy_id, ENEMY_PRESETS["line_basic"])
+    enemy.movement_kind = enemy_id
+    enemy.move_speed = float(preset.get("move_speed", 160.0))
+    enemy.max_hp = int(preset.get("max_hp", 2))
+    enemy.xp_value = int(preset.get("xp_value", 10))
+    enemy.xp_pickup_scene = XP_PICKUP_SCENE
+
+    match enemy_id:
+        "side_dive":
+            var from_left := index % 2 == 0
+            enemy.side = 1.0 if from_left else -1.0
+            enemy.global_position = Vector2(80.0 if from_left else 640.0, -80.0 - 36.0 * index)
+        "turret_medium":
+            enemy.side = 1.0 if index % 2 == 0 else -1.0
+            enemy.global_position = Vector2(260.0 + 200.0 * index, -100.0)
+        _:
+            enemy.side = -1.0 if index < count / 2 else 1.0
+            var lane_positions: Array[float] = [120.0, 220.0, 320.0, 360.0, 460.0, 560.0]
+            var lane_x: float = lane_positions[min(index, lane_positions.size() - 1)]
+            enemy.global_position = Vector2(lane_x, -72.0 - 24.0 * index)
