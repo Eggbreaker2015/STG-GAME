@@ -78,9 +78,15 @@ func _check_bullet_hits() -> void:
             continue
         if not String(child.name).begins_with("PlayerBullet"):
             continue
+        if child.has_method("has_hit_target") and child.has_hit_target(self):
+            continue
         if child.global_position.distance_to(global_position) > collision_radius + BULLET_RADIUS:
             continue
-        child.queue_free()
+        var keep_bullet_alive := false
+        if child.has_method("consume_hit"):
+            keep_bullet_alive = child.consume_hit(self, current_scene)
+        if not keep_bullet_alive:
+            child.queue_free()
         take_damage(1)
         return
 

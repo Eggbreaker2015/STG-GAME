@@ -54,6 +54,8 @@ func get_boss_reward_choices(selected: Array) -> Array[String]:
         var definition: Dictionary = UPGRADE_DEFS.get(id, {})
         return _prerequisites_met(definition, selected)
     )
+    if pool.is_empty():
+        return get_regular_choices(selected, 0.0)
     pool.shuffle()
     return pool.slice(0, min(3, pool.size()))
 

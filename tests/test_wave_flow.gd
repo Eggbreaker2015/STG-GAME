@@ -4,7 +4,9 @@ var tree: SceneTree
 
 func run() -> Array[String]:
     var failures: Array[String] = []
-    var upgrade_catalog: Node = Engine.get_main_loop().root.get_node_or_null("UpgradeCatalog")
+    await tree.process_frame
+
+    var upgrade_catalog: Node = tree.root.get_node_or_null("UpgradeCatalog")
     if upgrade_catalog == null or not upgrade_catalog.has_method("get_boss_reward_choices"):
         failures.append("boss reward choice builder missing")
     elif upgrade_catalog.get_boss_reward_choices(["co_resonance"]).has("co_resonance"):
@@ -103,6 +105,8 @@ func run() -> Array[String]:
         run_state.phase = "normal"
         run_state.xp = 0
         game_root.enter_boss_prep()
+        if run_state.phase != "boss_prep":
+            failures.append("boss prep did not mark the run state as boss_prep")
         await tree.process_frame
         if game_root.get_node_or_null("BossSwordDemon") == null:
             failures.append("boss prep did not spawn the stage boss")

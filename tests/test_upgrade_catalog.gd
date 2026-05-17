@@ -4,7 +4,8 @@ var tree: SceneTree
 
 func run() -> Array[String]:
     var failures: Array[String] = []
-    var upgrade_catalog: Node = Engine.get_main_loop().root.get_node_or_null("UpgradeCatalog")
+    var upgrade_catalog_script := load("res://autoloads/upgrade_catalog.gd")
+    var upgrade_catalog: Node = null if upgrade_catalog_script == null else upgrade_catalog_script.new()
 
     if upgrade_catalog == null or not upgrade_catalog.has_method("get_regular_choices"):
         failures.append("upgrade catalog missing regular choice builder")
@@ -44,7 +45,24 @@ func run() -> Array[String]:
     if exhausted_boss_rewards.has("co_resonance"):
         failures.append("boss reward pool returned an already selected core reward")
 
-    var run_state: Node = Engine.get_main_loop().root.get_node_or_null("RunState")
+    var exhausted_core_build: Array[String] = [
+        "thunder_call",
+        "sword_ring",
+        "flame_talisman",
+        "shadow_clone",
+        "co_resonance",
+        "thunder_echo",
+        "phoenix_aegis",
+        "shadow_sync"
+    ]
+    var fallback_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices(exhausted_core_build)
+    if fallback_rewards.is_empty():
+        failures.append("stage boss reward flow produced no fallback reward when boss pool was exhausted")
+    elif fallback_rewards.any(func(id: String) -> bool: return exhausted_core_build.has(id)):
+        failures.append("stage boss fallback reward offered an already selected upgrade")
+
+    await tree.process_frame
+    var run_state: Node = tree.root.get_node_or_null("RunState")
     var popup_scene: PackedScene = load("res://scenes/ui/upgrade_popup.tscn")
     if run_state == null or popup_scene == null:
         failures.append("upgrade popup regression harness missing")
@@ -67,5 +85,6 @@ func run() -> Array[String]:
     popup.queue_free()
     await tree.process_frame
     tree.paused = false
+    upgrade_catalog.free()
 
     return failures

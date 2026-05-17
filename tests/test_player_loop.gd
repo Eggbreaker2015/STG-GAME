@@ -21,6 +21,21 @@ func run() -> Array[String]:
         failures.append("game root scene missing")
         return failures
 
+    var run_state_script := load("res://autoloads/run_state.gd")
+    var run_state: Node = null if run_state_script == null else run_state_script.new()
+    if run_state == null:
+        failures.append("run state missing from player loop harness")
+        return failures
+
+    var base_max_hp := int(run_state.max_hp)
+    run_state.max_hp = base_max_hp + 3
+    run_state.hp = run_state.max_hp
+    run_state.reset_run()
+    if int(run_state.max_hp) != base_max_hp:
+        failures.append("run state reset did not restore base max hp")
+    if int(run_state.hp) != base_max_hp:
+        failures.append("run state reset did not restore hp to base max hp")
+
     var game_root: Node2D = game_root_scene.instantiate()
     tree.root.add_child(game_root)
     tree.current_scene = game_root
@@ -56,7 +71,66 @@ func run() -> Array[String]:
         if is_instance_valid(bullet) and bullet.get_parent() != null:
             failures.append("player bullet was not reclaimed after leaving the screen")
 
+    var bullet_scene := load("res://scenes/projectiles/player_bullet.tscn")
+    var enemy_scene := load("res://scenes/enemies/enemy_base.tscn")
+    if bullet_scene == null or enemy_scene == null:
+        failures.append("projectile regression harness missing bullet or enemy scene")
+    else:
+        var pierce_bullet: Area2D = bullet_scene.instantiate()
+        pierce_bullet.name = "PlayerBulletPierce"
+        pierce_bullet.speed = 0.0
+        pierce_bullet.remaining_pierce = 1
+        pierce_bullet.global_position = Vector2(320, 320)
+        game_root.add_child(pierce_bullet)
+
+        var pierce_enemy = enemy_scene.instantiate()
+        pierce_enemy.name = "PierceEnemy"
+        pierce_enemy.move_speed = 0.0
+        pierce_enemy.max_hp = 2
+        pierce_enemy.hp = 2
+        pierce_enemy.global_position = Vector2(320, 320)
+        game_root.add_child(pierce_enemy)
+        await tree.process_frame
+
+        if not is_instance_valid(pierce_bullet) or pierce_bullet.get_parent() == null:
+            failures.append("pierce bullet did not survive its first hit")
+        elif int(pierce_bullet.remaining_pierce) != 0:
+            failures.append("pierce bullet did not spend one pierce charge")
+
+        var ricochet_bullet: Area2D = bullet_scene.instantiate()
+        ricochet_bullet.name = "PlayerBulletRicochet"
+        ricochet_bullet.speed = 0.0
+        ricochet_bullet.remaining_ricochet = 1
+        ricochet_bullet.direction = Vector2.UP
+        ricochet_bullet.global_position = Vector2(420, 320)
+        game_root.add_child(ricochet_bullet)
+
+        var first_enemy = enemy_scene.instantiate()
+        first_enemy.name = "RicochetEnemyA"
+        first_enemy.move_speed = 0.0
+        first_enemy.max_hp = 2
+        first_enemy.hp = 2
+        first_enemy.global_position = Vector2(420, 320)
+        game_root.add_child(first_enemy)
+
+        var second_enemy = enemy_scene.instantiate()
+        second_enemy.name = "RicochetEnemyB"
+        second_enemy.move_speed = 0.0
+        second_enemy.max_hp = 2
+        second_enemy.hp = 2
+        second_enemy.global_position = Vector2(500, 320)
+        game_root.add_child(second_enemy)
+        await tree.process_frame
+
+        if not is_instance_valid(ricochet_bullet) or ricochet_bullet.get_parent() == null:
+            failures.append("ricochet bullet did not survive to redirect after its first hit")
+        elif int(ricochet_bullet.remaining_ricochet) != 0:
+            failures.append("ricochet bullet did not spend one ricochet charge")
+        elif ricochet_bullet.direction.dot((second_enemy.global_position - ricochet_bullet.global_position).normalized()) < 0.8:
+            failures.append("ricochet bullet did not redirect toward a new target")
+
     game_root.queue_free()
     await tree.process_frame
+    run_state.free()
 
     return failures

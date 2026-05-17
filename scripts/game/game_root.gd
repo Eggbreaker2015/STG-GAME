@@ -149,12 +149,15 @@ func enter_elite_prep() -> void:
     spawn_elites()
 
 func enter_boss_prep() -> void:
+    var run_state := get_node_or_null("/root/RunState")
+    if run_state != null:
+        run_state.phase = "boss_prep"
     absorb_all_xp_pickups()
     if can_level_up():
         pending_stage_boss_spawn_after_upgrade = true
         open_regular_upgrade()
         return
-    spawn_boss()
+    call_deferred("_finish_boss_prep")
 
 func can_level_up() -> bool:
     var run_state := get_node_or_null("/root/RunState")
@@ -324,6 +327,14 @@ func _set_upgrade_popup_title(title: String) -> void:
     var title_label := upgrade_popup.get_node_or_null("PanelContainer/MarginContainer/VBoxContainer/TitleLabel")
     if title_label is Label:
         title_label.text = title
+
+func _finish_boss_prep() -> void:
+    var run_state := get_node_or_null("/root/RunState")
+    if run_state == null or run_state.result != "running":
+        return
+    if run_state.phase != "boss_prep":
+        return
+    spawn_boss()
 
 func _reset_special_flow() -> void:
     elite_prep_requested = false
