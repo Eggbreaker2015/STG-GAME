@@ -1,0 +1,22 @@
+[application]
+config/name="Xianxia Vertical STG"
+run/main_scene="res://scenes/game/game_root.tscn"
+config/features=PackedStringArray("4.2")
+config/icon="res://icon.svg"
+
+[autoload]
+RunState="*res://autoloads/run_state.gd"
+UpgradeCatalog="*res://autoloads/upgrade_catalog.gd"
+WaveCatalog="*res://autoloads/wave_catalog.gd"
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[input]
+drag_move={
+"deadzone": 0.2,
+"events": []
+}
