@@ -6,10 +6,17 @@ const TESTS := [
 ]
 
 func _init() -> void:
+    await _run_tests()
+
+func _run_tests() -> void:
     var failures: Array[String] = []
     for test_script in TESTS:
         var test = test_script.new()
-        var test_failures: Array[String] = test.run()
+        for property_info in test.get_property_list():
+            if property_info.name == "tree":
+                test.set("tree", self)
+                break
+        var test_failures: Array[String] = await test.run()
         if test_failures.is_empty():
             print("PASS ", test_script.resource_path.get_file().trim_suffix(".gd").trim_prefix("test_"))
         else:
