@@ -2,6 +2,22 @@ extends RefCounted
 
 var tree: SceneTree
 
+func _has_visible_visual(root: Node) -> bool:
+    if (
+        root.visible
+        and (
+            root is Polygon2D
+            or root is Line2D
+            or root is ColorRect
+            or root is Sprite2D
+        )
+    ):
+        return true
+    for child in root.get_children():
+        if _has_visible_visual(child):
+            return true
+    return false
+
 func run() -> Array[String]:
     var failures: Array[String] = []
     var player_scene := load("res://scenes/player/player.tscn")
@@ -11,6 +27,13 @@ func run() -> Array[String]:
 
     var player = player_scene.instantiate()
     player.position = Vector2(360, 1100)
+    var sprite_anchor: Node = player.get_node_or_null("SpriteAnchor")
+    if sprite_anchor == null:
+        failures.append("player sprite anchor missing")
+    else:
+        var visible_body: Node = sprite_anchor.get_node_or_null("BodyVisual")
+        if not (visible_body is CanvasItem):
+            failures.append("player scene has no visible body node")
     player.apply_drag_target(Vector2(9999, -9999), Rect2(Vector2.ZERO, Vector2(720, 1280)))
     if player.position.x > 720 or player.position.y < 0:
         failures.append("player did not clamp to screen bounds")
@@ -76,6 +99,16 @@ func run() -> Array[String]:
     if bullet_scene == null or enemy_scene == null:
         failures.append("projectile regression harness missing bullet or enemy scene")
     else:
+        var bullet_probe: Node = bullet_scene.instantiate()
+        if not _has_visible_visual(bullet_probe):
+            failures.append("player bullet scene has no visible placeholder")
+        bullet_probe.free()
+
+        var enemy_probe: Node = enemy_scene.instantiate()
+        if not _has_visible_visual(enemy_probe):
+            failures.append("enemy scene has no visible placeholder")
+        enemy_probe.free()
+
         var pierce_bullet: Area2D = bullet_scene.instantiate()
         pierce_bullet.name = "PlayerBulletPierce"
         pierce_bullet.speed = 0.0
@@ -158,6 +191,11 @@ func run() -> Array[String]:
     if enemy_bullet_scene == null:
         failures.append("enemy bullet scene missing")
     else:
+        var enemy_bullet_probe: Node = enemy_bullet_scene.instantiate()
+        if not _has_visible_visual(enemy_bullet_probe):
+            failures.append("enemy bullet scene has no visible placeholder")
+        enemy_bullet_probe.free()
+
         var ranged_enemy = enemy_scene.instantiate()
         ranged_enemy.name = "RangedEnemy"
         ranged_enemy.configure_from_wave(

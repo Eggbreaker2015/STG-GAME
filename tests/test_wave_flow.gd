@@ -120,6 +120,9 @@ func run() -> Array[String]:
 
     if not game_root.has_method("enter_boss_prep"):
         failures.append("game root boss prep entry missing")
+    var background_visual: Node = game_root.get_node_or_null("Background")
+    if not (background_visual is ColorRect):
+        failures.append("game root missing high-contrast background placeholder")
     if game_root.get_node_or_null("PhaseController") == null:
         failures.append("phase controller missing from runtime game root")
     if game_root.get_node_or_null("CanvasLayer/ResultOverlay") == null:
