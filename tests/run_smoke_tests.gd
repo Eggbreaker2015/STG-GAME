@@ -4,6 +4,7 @@ const TESTS := [
     preload("res://tests/test_bootstrap.gd"),
     preload("res://tests/test_player_loop.gd"),
     preload("res://tests/test_wave_flow.gd"),
+    preload("res://tests/test_pacing_probe.gd"),
     preload("res://tests/test_upgrade_catalog.gd")
 ]
 
