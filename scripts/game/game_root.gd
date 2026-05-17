@@ -272,11 +272,19 @@ func _resume_pending_special_flow() -> bool:
         spawn_final_boss()
         return true
     if pending_stage_boss_spawn_after_upgrade:
+        if can_level_up():
+            open_regular_upgrade()
+            return true
         pending_stage_boss_spawn_after_upgrade = false
-        spawn_stage_boss()
+        run_state.phase = "boss_prep"
+        call_deferred("_finish_boss_prep")
         return true
     if pending_elite_spawn_after_upgrade:
+        if can_level_up():
+            open_regular_upgrade()
+            return true
         pending_elite_spawn_after_upgrade = false
+        run_state.phase = "elite_prep"
         spawn_elites()
         return true
     return false

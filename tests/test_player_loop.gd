@@ -129,6 +129,71 @@ func run() -> Array[String]:
         elif ricochet_bullet.direction.dot((second_enemy.global_position - ricochet_bullet.global_position).normalized()) < 0.8:
             failures.append("ricochet bullet did not redirect toward a new target")
 
+    var pickup_scene := load("res://scenes/pickups/xp_pickup.tscn")
+    if pickup_scene == null:
+        failures.append("xp pickup scene missing from magnetism harness")
+    else:
+        var base_pickup = pickup_scene.instantiate()
+        base_pickup.drift_speed = 0.0
+        base_pickup.absorb_speed = 0.0
+        base_pickup.global_position = runtime_player.global_position + Vector2(210, 0)
+        game_root.add_child(base_pickup)
+        await tree.process_frame
+        if base_pickup.target != null:
+            failures.append("xp pickup absorbed before magnetism upgrade")
+        base_pickup.queue_free()
+        await tree.process_frame
+
+        player_build.apply_upgrade("magnetism")
+        var magnetized_pickup = pickup_scene.instantiate()
+        magnetized_pickup.drift_speed = 0.0
+        magnetized_pickup.absorb_speed = 0.0
+        magnetized_pickup.global_position = runtime_player.global_position + Vector2(210, 0)
+        game_root.add_child(magnetized_pickup)
+        await tree.process_frame
+        if magnetized_pickup.target == null:
+            failures.append("magnetism upgrade did not change xp pickup absorb behavior")
+
+    var enemy_bullet_scene := load("res://scenes/projectiles/enemy_bullet.tscn")
+    if enemy_bullet_scene == null:
+        failures.append("enemy bullet scene missing")
+    else:
+        var ranged_enemy = enemy_scene.instantiate()
+        ranged_enemy.name = "RangedEnemy"
+        ranged_enemy.configure_from_wave(
+            "turret_medium",
+            {
+                "move_speed": 0.0,
+                "max_hp": 4,
+                "xp_value": 0,
+                "fire_interval": 0.01,
+                "bullet_speed": 0.0
+            },
+            pickup_scene,
+            runtime_player.global_position + Vector2(0, -160),
+            1.0
+        )
+        game_root.add_child(ranged_enemy)
+        await tree.process_frame
+
+        if not ranged_enemy.has_method("fire_at_target"):
+            failures.append("ranged enemy fire hook missing")
+        else:
+            var enemy_bullet: Area2D = ranged_enemy.fire_at_target(runtime_player.global_position)
+            if enemy_bullet == null:
+                failures.append("ranged enemy did not spawn an enemy bullet")
+            else:
+                var hp_before := 0
+                var live_run_state := game_root.get_node_or_null("/root/RunState")
+                if live_run_state == null:
+                    failures.append("enemy bullet threat harness missing live run state")
+                else:
+                    hp_before = int(live_run_state.hp)
+                    enemy_bullet.global_position = runtime_player.global_position
+                    await tree.process_frame
+                    if int(live_run_state.hp) >= hp_before:
+                        failures.append("enemy bullet did not threaten the player loop")
+
     game_root.queue_free()
     await tree.process_frame
     run_state.free()

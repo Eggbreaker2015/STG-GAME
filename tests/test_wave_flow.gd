@@ -2,6 +2,18 @@ extends RefCounted
 
 var tree: SceneTree
 
+func _press_first_visible_upgrade_button(popup: Control) -> bool:
+    if popup == null:
+        return false
+    var button_list := popup.get_node_or_null("PanelContainer/MarginContainer/VBoxContainer/ButtonList")
+    if button_list == null:
+        return false
+    for child in button_list.get_children():
+        if child is Button and child.visible and not child.disabled:
+            child.emit_signal("pressed")
+            return true
+    return false
+
 func run() -> Array[String]:
     var failures: Array[String] = []
     await tree.process_frame
@@ -121,6 +133,88 @@ func run() -> Array[String]:
         tree.paused = false
 
     game_root.queue_free()
+    await tree.process_frame
+
+    var boss_prep_root: Node2D = game_root_scene.instantiate()
+    tree.root.add_child(boss_prep_root)
+    tree.current_scene = boss_prep_root
+    await tree.process_frame
+    await tree.process_frame
+
+    var boss_prep_run_state: Node = tree.root.get_node_or_null("RunState")
+    var boss_prep_popup: Control = boss_prep_root.get_node_or_null("CanvasLayer/UpgradePopup")
+    if boss_prep_run_state == null or boss_prep_popup == null:
+        failures.append("boss prep settlement harness missing run state or upgrade popup")
+    else:
+        boss_prep_run_state.xp = 150
+        boss_prep_run_state.level = 0
+        boss_prep_run_state.phase = "normal"
+        boss_prep_root.enter_boss_prep()
+        await tree.process_frame
+        if not boss_prep_popup.visible:
+            failures.append("boss prep did not open the first owed upgrade")
+        elif not _press_first_visible_upgrade_button(boss_prep_popup):
+            failures.append("boss prep settlement could not choose the first upgrade")
+        else:
+            await tree.process_frame
+            await tree.process_frame
+            if boss_prep_run_state.level < 2:
+                failures.append("boss prep did not keep resolving owed level ups")
+            if boss_prep_root.get_node_or_null("BossSwordDemon") != null:
+                failures.append("boss prep spawned the boss before owed level ups were settled")
+            if not boss_prep_popup.visible:
+                failures.append("boss prep did not present the second owed upgrade before boss spawn")
+            elif not _press_first_visible_upgrade_button(boss_prep_popup):
+                failures.append("boss prep settlement could not choose the second upgrade")
+            else:
+                await tree.process_frame
+                await tree.process_frame
+                if boss_prep_root.get_node_or_null("BossSwordDemon") == null:
+                    failures.append("boss prep did not spawn the boss after owed level ups were settled")
+        tree.paused = false
+
+    boss_prep_root.queue_free()
+    await tree.process_frame
+
+    var elite_prep_root: Node2D = game_root_scene.instantiate()
+    tree.root.add_child(elite_prep_root)
+    tree.current_scene = elite_prep_root
+    await tree.process_frame
+    await tree.process_frame
+
+    var elite_prep_run_state: Node = tree.root.get_node_or_null("RunState")
+    var elite_prep_popup: Control = elite_prep_root.get_node_or_null("CanvasLayer/UpgradePopup")
+    if elite_prep_run_state == null or elite_prep_popup == null:
+        failures.append("elite prep settlement harness missing run state or upgrade popup")
+    else:
+        elite_prep_run_state.xp = 150
+        elite_prep_run_state.level = 0
+        elite_prep_run_state.phase = "normal"
+        elite_prep_root.enter_elite_prep()
+        await tree.process_frame
+        if not elite_prep_popup.visible:
+            failures.append("elite prep did not open the first owed upgrade")
+        elif not _press_first_visible_upgrade_button(elite_prep_popup):
+            failures.append("elite prep settlement could not choose the first upgrade")
+        else:
+            await tree.process_frame
+            await tree.process_frame
+            if elite_prep_run_state.level < 2:
+                failures.append("elite prep did not keep resolving owed level ups")
+            if elite_prep_root.get_node_or_null("EliteSwordwheel") != null:
+                failures.append("elite prep spawned elites before owed level ups were settled")
+            if not elite_prep_popup.visible:
+                failures.append("elite prep did not present the second owed upgrade before elite spawn")
+            elif not _press_first_visible_upgrade_button(elite_prep_popup):
+                failures.append("elite prep settlement could not choose the second upgrade")
+            else:
+                await tree.process_frame
+                await tree.process_frame
+                if elite_prep_root.get_node_or_null("EliteSwordwheel") == null:
+                    failures.append("elite prep did not spawn elites after owed level ups were settled")
+        tree.paused = false
+
+    elite_prep_root.queue_free()
     await tree.process_frame
 
     var defeat_root: Node2D = game_root_scene.instantiate()

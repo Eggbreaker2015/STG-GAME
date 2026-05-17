@@ -5,7 +5,7 @@ const XP_PICKUP_SCENE := preload("res://scenes/pickups/xp_pickup.tscn")
 const ENEMY_PRESETS := {
     "line_basic": {"move_speed": 170.0, "max_hp": 2, "xp_value": 10},
     "side_dive": {"move_speed": 230.0, "max_hp": 2, "xp_value": 12},
-    "turret_medium": {"move_speed": 115.0, "max_hp": 4, "xp_value": 20}
+    "turret_medium": {"move_speed": 115.0, "max_hp": 4, "xp_value": 20, "fire_interval": 1.2, "bullet_speed": 360.0}
 }
 
 var timeline: Array = []

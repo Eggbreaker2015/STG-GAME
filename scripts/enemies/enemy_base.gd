@@ -2,6 +2,7 @@ class_name EnemyBase
 extends Area2D
 
 const MovementLibrary := preload("res://scripts/enemies/movement_library.gd")
+const ENEMY_BULLET_SCENE := preload("res://scenes/projectiles/enemy_bullet.tscn")
 const DESPAWN_BOUNDS := Rect2(Vector2(-96, -160), Vector2(912, 1632))
 const BULLET_RADIUS := 10.0
 const PLAYER_RADIUS := 24.0
@@ -18,6 +19,9 @@ var movement_kind := "line_basic"
 var side := 1.0
 var xp_pickup_scene: PackedScene
 var is_wave_configured := false
+var fire_interval := 0.0
+var bullet_speed := 0.0
+var fire_cooldown := 0.0
 
 func _ready() -> void:
     hp = max_hp
@@ -33,6 +37,9 @@ func configure_from_wave(
     move_speed = float(preset.get("move_speed", move_speed))
     max_hp = int(preset.get("max_hp", max_hp))
     xp_value = int(preset.get("xp_value", xp_value))
+    fire_interval = float(preset.get("fire_interval", 0.0))
+    bullet_speed = float(preset.get("bullet_speed", 0.0))
+    fire_cooldown = 0.0
     xp_pickup_scene = pickup_scene
     side = spawn_side
     global_position = spawn_position
@@ -57,6 +64,7 @@ func _process(delta: float) -> void:
 
     _check_bullet_hits()
     _check_player_contact(player)
+    _update_fire(player, delta)
 
     if not DESPAWN_BOUNDS.has_point(global_position):
         queue_free()
@@ -112,3 +120,28 @@ func _get_player() -> Node2D:
     if current_scene == null:
         return null
     return current_scene.get_node_or_null("Player")
+
+func _update_fire(player: Node2D, delta: float) -> void:
+    if player == null or fire_interval <= 0.0:
+        return
+
+    fire_cooldown -= delta
+    if fire_cooldown > 0.0:
+        return
+
+    fire_cooldown = fire_interval
+    fire_at_target(player.global_position)
+
+func fire_at_target(target_position: Vector2) -> Area2D:
+    if ENEMY_BULLET_SCENE == null:
+        return null
+    var current_scene := get_tree().current_scene
+    if current_scene == null:
+        return null
+
+    var bullet = ENEMY_BULLET_SCENE.instantiate()
+    bullet.global_position = global_position
+    bullet.direction = (target_position - global_position).normalized()
+    bullet.speed = bullet_speed
+    current_scene.add_child(bullet)
+    return bullet
