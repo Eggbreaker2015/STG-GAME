@@ -27,6 +27,14 @@ func run() -> Array[String]:
     await tree.process_frame
 
     var runtime_player: Area2D = game_root.get_node("Player")
+    var player_build: Node = runtime_player.get_node_or_null("PlayerBuild")
+    if player_build == null:
+        failures.append("player build missing from runtime player")
+    elif not player_build.has_method("get_stack"):
+        failures.append("player build missing required get_stack api")
+    elif player_build.get_stack("split_blade") != 0:
+        failures.append("player build get_stack api returned unexpected default value")
+
     if not game_root.has_method("apply_player_drag_target"):
         failures.append("game root does not drive player drag target")
     else:

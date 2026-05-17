@@ -19,6 +19,9 @@ func apply_upgrade(id: String) -> void:
     _sync_weapon()
     _sync_spells()
 
+func get_stack(id: String) -> int:
+    return get_upgrade_stack(id)
+
 func get_upgrade_stack(id: String) -> int:
     return int(stacks.get(id, 0))
 
