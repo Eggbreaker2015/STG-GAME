@@ -63,16 +63,16 @@ func _configure_enemy(enemy, enemy_id: String, index: int, count: int) -> void:
         "dive":
             var dive_from_left := index % 2 == 0
             spawn_side = 1.0 if dive_from_left else -1.0
-            spawn_position = Vector2(120.0 if dive_from_left else 600.0, -90.0 - 28.0 * index)
+            spawn_position = Vector2(120.0 if dive_from_left else 600.0, -28.0 - 16.0 * index)
         "hover_fire":
             spawn_side = 1.0 if index % 2 == 0 else -1.0
-            spawn_position = Vector2(170.0 + 120.0 * index, -120.0 - 24.0 * index)
+            spawn_position = Vector2(170.0 + 96.0 * index, -40.0 - 14.0 * index)
         "turret_medium":
             spawn_side = 1.0 if index % 2 == 0 else -1.0
             spawn_position = Vector2(260.0 + 200.0 * index, -100.0)
         "turret_drift":
             spawn_side = 1.0 if index % 2 == 0 else -1.0
-            spawn_position = Vector2(200.0 + 140.0 * index, -110.0)
+            spawn_position = Vector2(200.0 + 110.0 * index, -44.0 - 18.0 * index)
         _:
             spawn_side = -1.0 if index < count / 2 else 1.0
             var lane_positions: Array[float] = [120.0, 220.0, 320.0, 360.0, 460.0, 560.0]

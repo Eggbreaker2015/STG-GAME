@@ -14,6 +14,13 @@ func _press_first_visible_upgrade_button(popup: Control) -> bool:
             return true
     return false
 
+func _count_runtime_enemies(root: Node) -> int:
+    var total := 0
+    for child in root.get_children():
+        if child is Area2D and child.has_method("configure_from_wave"):
+            total += 1
+    return total
+
 func run() -> Array[String]:
     var failures: Array[String] = []
     await tree.process_frame
@@ -127,6 +134,29 @@ func run() -> Array[String]:
         failures.append("opening wave did not spawn an enemy")
     elif spawned_enemy.get("is_wave_configured") != true:
         failures.append("spawned enemy was not configured through wave setup")
+    elif spawn_director != null:
+        for child in game_root.get_children():
+            if child is Area2D and child.has_method("configure_from_wave"):
+                child.queue_free()
+        await tree.process_frame
+        await tree.process_frame
+
+        var survival_expectations := {
+            "dive": 5,
+            "hover_fire": 4,
+            "turret_drift": 4
+        }
+        for enemy_id in survival_expectations.keys():
+            spawn_director._spawn_wave(enemy_id, survival_expectations[enemy_id])
+            await tree.process_frame
+            await tree.process_frame
+            if _count_runtime_enemies(game_root) != int(survival_expectations[enemy_id]):
+                failures.append("%s wave lost members immediately after spawn" % enemy_id)
+            for child in game_root.get_children():
+                if child is Area2D and child.has_method("configure_from_wave"):
+                    child.queue_free()
+            await tree.process_frame
+            await tree.process_frame
 
     var run_state: Node = tree.root.get_node_or_null("RunState")
     if run_state == null:
