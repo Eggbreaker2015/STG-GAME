@@ -20,6 +20,9 @@ func configure(next_player_build: Node) -> void:
 
 func show_choices(choices: Array[String]) -> void:
     if choices.is_empty():
+        var run_state: Node = get_node_or_null("/root/RunState")
+        if run_state != null:
+            run_state.phase = "normal"
         _resume_run()
         return
 
