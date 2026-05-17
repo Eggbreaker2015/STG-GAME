@@ -10,8 +10,8 @@ func _process(delta: float) -> void:
 
     if hit_cooldown > 0.0:
         return
-    hit_cooldown = 0.14
-    _damage_near_orbs(24.0)
+    hit_cooldown = max(0.08, 0.14 - 0.02 * _get_build_stack("phoenix_aegis"))
+    _damage_near_orbs(24.0 + 6.0 * _get_build_stack("phoenix_aegis"))
 
 func _draw() -> void:
     for orb_position in _get_orb_positions():
@@ -24,7 +24,7 @@ func _get_orb_positions() -> Array[Vector2]:
     if build != null:
         forge_bonus = build.get_upgrade_stack("talisman_forge")
 
-    var orb_count := 1 + forge_bonus
+    var orb_count := 1 + forge_bonus + _get_build_stack("phoenix_aegis")
     var radius := 58.0 + 10.0 * forge_bonus
     var positions: Array[Vector2] = []
     for index in orb_count:
@@ -53,3 +53,9 @@ func _get_damageables() -> Array[Node2D]:
 
 func _get_build() -> Node:
     return get_parent().get_node_or_null("PlayerBuild")
+
+func _get_build_stack(id: String) -> int:
+    var build := _get_build()
+    if build == null:
+        return 0
+    return build.get_upgrade_stack(id)

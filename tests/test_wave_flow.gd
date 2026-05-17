@@ -71,6 +71,25 @@ func run() -> Array[String]:
     if run_state == null:
         failures.append("run state missing from smoke harness")
     else:
+        var player_build: Node = game_root.get_node_or_null("Player/PlayerBuild")
+        var weapon: Node = game_root.get_node_or_null("Player/Weapon")
+        if player_build == null or weapon == null:
+            failures.append("player build or weapon missing from boss reward regression harness")
+        else:
+            weapon.refresh_from_build()
+            var base_bullet_count := int(weapon.get("current_bullet_count"))
+            player_build.apply_upgrade("thunder_call")
+            player_build.apply_upgrade("sword_ring")
+            weapon.refresh_from_build()
+            var prerequisite_bullet_count := int(weapon.get("current_bullet_count"))
+            player_build.apply_upgrade("co_resonance")
+            weapon.refresh_from_build()
+            var resonance_bullet_count := int(weapon.get("current_bullet_count"))
+            if base_bullet_count != prerequisite_bullet_count:
+                failures.append("co resonance regression harness changed weapon before boss reward")
+            if resonance_bullet_count <= prerequisite_bullet_count:
+                failures.append("co resonance boss reward did not change weapon output")
+
         var pickup = pickup_scene.instantiate()
         pickup.set("xp_value", 25)
         pickup.global_position = Vector2(320, 320)

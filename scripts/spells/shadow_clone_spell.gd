@@ -8,7 +8,12 @@ func _process(delta: float) -> void:
 
     if volley_cooldown > 0.0:
         return
-    volley_cooldown = max(0.45, 1.0 - 0.12 * _get_build_stack("echo_trigger"))
+    volley_cooldown = max(
+        0.3,
+        1.0
+        - 0.12 * _get_build_stack("echo_trigger")
+        - 0.16 * _get_build_stack("shadow_sync")
+    )
     _fire_clone_volley()
 
 func _draw() -> void:
@@ -28,7 +33,7 @@ func _fire_clone_volley() -> void:
     if current_scene == null:
         return
 
-    var bullet_speed := 1350.0 + 80.0 * _get_build_stack("mirror_arsenal")
+    var bullet_speed := 1350.0 + 80.0 * _get_build_stack("mirror_arsenal") + 120.0 * _get_build_stack("shadow_sync")
     for offset in _get_clone_offsets():
         var bullet = bullet_scene.instantiate()
         bullet.global_position = global_position + offset
@@ -42,6 +47,9 @@ func _get_clone_offsets() -> Array[Vector2]:
     var offsets: Array[Vector2] = [Vector2(-42, -8), Vector2(42, -8)]
     if _get_build_stack("mirror_arsenal") > 0:
         offsets.append(Vector2(0, -48))
+    if _get_build_stack("shadow_sync") > 0:
+        offsets.append(Vector2(-18, -56))
+        offsets.append(Vector2(18, -56))
     return offsets
 
 func _get_build() -> Node:

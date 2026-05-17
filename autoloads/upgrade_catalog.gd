@@ -48,7 +48,12 @@ func get_regular_choices(selected: Array, run_time: float) -> Array[String]:
 
 func get_boss_reward_choices(selected: Array) -> Array[String]:
     var pool: Array[String] = ["co_resonance", "thunder_echo", "phoenix_aegis", "shadow_sync"]
-    pool = pool.filter(func(id: String) -> bool: return not selected.has(id))
+    pool = pool.filter(func(id: String) -> bool:
+        if selected.has(id):
+            return false
+        var definition: Dictionary = UPGRADE_DEFS.get(id, {})
+        return _prerequisites_met(definition, selected)
+    )
     pool.shuffle()
     return pool.slice(0, min(3, pool.size()))
 

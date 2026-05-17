@@ -19,9 +19,15 @@ func _process(delta: float) -> void:
     if cooldown > 0.0:
         return
 
-    cooldown = max(0.35, 1.3 - 0.16 * build.get_upgrade_stack("storm_drum") - 0.1 * build.get_upgrade_stack("overclock"))
+    cooldown = max(
+        0.25,
+        1.3
+        - 0.16 * build.get_upgrade_stack("storm_drum")
+        - 0.1 * build.get_upgrade_stack("overclock")
+        - 0.18 * build.get_upgrade_stack("thunder_echo")
+    )
 
-    var targets := _collect_chain_targets(1 + build.get_upgrade_stack("chain_voltage"))
+    var targets := _collect_chain_targets(1 + build.get_upgrade_stack("chain_voltage") + build.get_upgrade_stack("thunder_echo"))
     if targets.is_empty():
         return
 
@@ -29,7 +35,7 @@ func _process(delta: float) -> void:
     flash_points.append(Vector2.ZERO)
     for target in targets:
         flash_points.append(to_local(target.global_position))
-        target.take_damage(1)
+        target.take_damage(1 + build.get_upgrade_stack("thunder_echo"))
     flash_left = 0.12
     queue_redraw()
 

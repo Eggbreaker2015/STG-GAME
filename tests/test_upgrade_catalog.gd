@@ -22,6 +22,28 @@ func run() -> Array[String]:
     if gated_choices.has("co_resonance"):
         failures.append("boss-only core card leaked into regular pool")
 
+    if not upgrade_catalog.has_method("get_boss_reward_choices"):
+        failures.append("upgrade catalog missing boss reward builder")
+        return failures
+
+    var thunder_only_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices(["thunder_call"])
+    if thunder_only_rewards.size() != 1 or not thunder_only_rewards.has("thunder_echo"):
+        failures.append("boss reward pool did not filter to eligible thunder reward")
+
+    var dual_spell_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices(["thunder_call", "sword_ring"])
+    if dual_spell_rewards.has("phoenix_aegis") or dual_spell_rewards.has("shadow_sync"):
+        failures.append("boss reward pool leaked cards without satisfied prerequisites")
+    if dual_spell_rewards.has("co_resonance") == false:
+        failures.append("boss reward pool hid an eligible core reward")
+
+    var exhausted_boss_rewards: Array[String] = upgrade_catalog.get_boss_reward_choices([
+        "thunder_call",
+        "sword_ring",
+        "co_resonance"
+    ])
+    if exhausted_boss_rewards.has("co_resonance"):
+        failures.append("boss reward pool returned an already selected core reward")
+
     var run_state: Node = Engine.get_main_loop().root.get_node_or_null("RunState")
     var popup_scene: PackedScene = load("res://scenes/ui/upgrade_popup.tscn")
     if run_state == null or popup_scene == null:

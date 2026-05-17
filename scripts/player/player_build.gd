@@ -39,6 +39,9 @@ func _apply_run_state_upgrade(id: String) -> void:
         "bulwark":
             run_state.max_hp += 1
             run_state.hp += 1
+        "phoenix_aegis":
+            run_state.max_hp += 2
+            run_state.hp = min(run_state.hp + 2, run_state.max_hp)
         _:
             pass
 
