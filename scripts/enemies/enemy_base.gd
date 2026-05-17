@@ -1,3 +1,4 @@
+class_name EnemyBase
 extends Area2D
 
 const MovementLibrary := preload("res://scripts/enemies/movement_library.gd")
@@ -16,9 +17,27 @@ var age := 0.0
 var movement_kind := "line_basic"
 var side := 1.0
 var xp_pickup_scene: PackedScene
+var is_wave_configured := false
 
 func _ready() -> void:
     hp = max_hp
+
+func configure_from_wave(
+    enemy_id: String,
+    preset: Dictionary,
+    pickup_scene: PackedScene,
+    spawn_position: Vector2,
+    spawn_side: float
+) -> void:
+    movement_kind = enemy_id
+    move_speed = float(preset.get("move_speed", move_speed))
+    max_hp = int(preset.get("max_hp", max_hp))
+    xp_value = int(preset.get("xp_value", xp_value))
+    xp_pickup_scene = pickup_scene
+    side = spawn_side
+    global_position = spawn_position
+    hp = max_hp
+    is_wave_configured = true
 
 func _process(delta: float) -> void:
     age += delta
