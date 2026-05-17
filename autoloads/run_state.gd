@@ -17,3 +17,7 @@ func reset_run() -> void:
     phase = "normal"
     run_time = 0.0
     result = "running"
+
+func register_upgrade(id: String) -> void:
+    if not selected_upgrades.has(id):
+        selected_upgrades.append(id)
