@@ -1,6 +1,7 @@
 extends Node2D
 
 const PLAY_BOUNDS := Rect2(Vector2.ZERO, Vector2(720, 1280))
+const SpawnDirectorScript := preload("res://scripts/game/spawn_director.gd")
 
 @onready var player: Area2D = $Player
 
@@ -8,6 +9,15 @@ func _ready() -> void:
     var run_state := get_node_or_null("/root/RunState")
     if run_state != null:
         run_state.reset_run()
+    if get_node_or_null("SpawnDirector") == null:
+        var spawn_director := SpawnDirectorScript.new()
+        spawn_director.name = "SpawnDirector"
+        add_child(spawn_director)
+
+func _process(delta: float) -> void:
+    var run_state := get_node_or_null("/root/RunState")
+    if run_state != null:
+        run_state.run_time += delta
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch and event.pressed:
