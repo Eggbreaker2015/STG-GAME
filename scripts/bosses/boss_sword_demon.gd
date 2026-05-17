@@ -7,6 +7,9 @@ func _ready() -> void:
     move_speed = 220.0
     xp_value = 0
     collision_radius = 54.0
+    fire_interval = 0.55
+    bullet_speed = 430.0
+    fire_cooldown = 0.15
     hp = max_hp
 
 func _process(delta: float) -> void:
@@ -16,6 +19,7 @@ func _process(delta: float) -> void:
     global_position = global_position.move_toward(target_point, move_speed * delta)
     _check_bullet_hits()
     _check_player_contact(player)
+    _update_fire(player, delta)
 
 func take_damage(amount: int) -> void:
     hp -= amount

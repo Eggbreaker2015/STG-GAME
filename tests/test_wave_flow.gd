@@ -27,6 +27,35 @@ func run() -> Array[String]:
     var wave_catalog := tree.root.get_node_or_null("WaveCatalog")
     if wave_catalog == null or not wave_catalog.has_method("get_mvp_timeline"):
         failures.append("wave catalog missing MVP timeline")
+    else:
+        var timeline: Array = wave_catalog.get_mvp_timeline()
+        if timeline.is_empty():
+            failures.append("wave timeline is empty")
+        else:
+            var last_time := float(timeline[timeline.size() - 1].get("time", 0.0))
+            if last_time < 480.0:
+                failures.append("wave timeline does not sustain the run past the short MVP arc")
+
+            var boss_prep_time := -1.0
+            var final_boss_prep_time := -1.0
+            var post_boss_waves := 0
+            for entry in timeline:
+                var kind := String(entry.get("kind", ""))
+                if kind == "boss_prep" and boss_prep_time < 0.0:
+                    boss_prep_time = float(entry.get("time", -1.0))
+                elif kind == "final_boss_prep" and final_boss_prep_time < 0.0:
+                    final_boss_prep_time = float(entry.get("time", -1.0))
+                elif kind == "normal_wave" and boss_prep_time >= 0.0 and float(entry.get("time", 0.0)) > boss_prep_time:
+                    post_boss_waves += 1
+
+            if boss_prep_time < 0.0:
+                failures.append("stage boss prep event missing from timeline")
+            if final_boss_prep_time < 0.0:
+                failures.append("final boss prep event missing from timeline")
+            elif boss_prep_time >= 0.0 and final_boss_prep_time <= boss_prep_time + 60.0:
+                failures.append("final boss still arrives too soon after the stage boss node")
+            if post_boss_waves == 0:
+                failures.append("timeline has no combat waves after the stage boss node")
 
     var pickup_scene := load("res://scenes/pickups/xp_pickup.tscn")
     if pickup_scene == null:
@@ -174,6 +203,43 @@ func run() -> Array[String]:
         tree.paused = false
 
     boss_prep_root.queue_free()
+    await tree.process_frame
+
+    var stage_reward_root: Node2D = game_root_scene.instantiate()
+    tree.root.add_child(stage_reward_root)
+    tree.current_scene = stage_reward_root
+    await tree.process_frame
+    await tree.process_frame
+
+    var stage_reward_run_state: Node = tree.root.get_node_or_null("RunState")
+    var stage_reward_popup: Control = stage_reward_root.get_node_or_null("CanvasLayer/UpgradePopup")
+    if stage_reward_run_state == null or stage_reward_popup == null:
+        failures.append("stage boss reward harness missing run state or upgrade popup")
+    else:
+        stage_reward_run_state.selected_upgrades.clear()
+        stage_reward_run_state.selected_upgrades.append("thunder_call")
+        if not stage_reward_root.has_method("enter_final_boss_prep"):
+            failures.append("game root missing explicit final boss prep entry")
+        stage_reward_root.on_stage_boss_defeated()
+        await tree.process_frame
+        if not stage_reward_popup.visible:
+            failures.append("stage boss reward did not open the reward popup")
+        elif not _press_first_visible_upgrade_button(stage_reward_popup):
+            failures.append("stage boss reward could not choose a reward")
+        else:
+            await tree.process_frame
+            await tree.process_frame
+            if stage_reward_root.get_node_or_null("BossFallenImmortal") != null:
+                failures.append("final boss spawned immediately after the stage boss reward")
+            if stage_reward_root.has_method("enter_final_boss_prep"):
+                stage_reward_root.enter_final_boss_prep()
+                await tree.process_frame
+                await tree.process_frame
+                if stage_reward_root.get_node_or_null("BossFallenImmortal") == null:
+                    failures.append("final boss prep did not spawn the final boss")
+        tree.paused = false
+
+    stage_reward_root.queue_free()
     await tree.process_frame
 
     var elite_prep_root: Node2D = game_root_scene.instantiate()

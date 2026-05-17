@@ -22,9 +22,10 @@ var player_build: Node
 var phase_controller: Node
 var elite_prep_requested := false
 var boss_prep_requested := false
+var final_boss_prep_requested := false
 var pending_elite_spawn_after_upgrade := false
 var pending_stage_boss_spawn_after_upgrade := false
-var pending_final_boss_spawn := false
+var pending_final_boss_spawn_after_upgrade := false
 var stage_boss_defeated := false
 var final_boss_spawned := false
 var result_shown := false
@@ -57,6 +58,10 @@ func _process(delta: float) -> void:
         if boss_prep_requested and _can_enter_boss_prep():
             boss_prep_requested = false
             enter_boss_prep()
+            return
+        if final_boss_prep_requested and _can_enter_final_boss_prep():
+            final_boss_prep_requested = false
+            enter_final_boss_prep()
             return
         if elite_prep_requested and _can_enter_elite_prep():
             elite_prep_requested = false
@@ -128,12 +133,17 @@ func _ensure_phase_controller() -> void:
         phase_controller.elite_prep_entered.connect(_on_elite_prep_entered)
     if phase_controller.has_signal("boss_prep_entered"):
         phase_controller.boss_prep_entered.connect(_on_boss_prep_entered)
+    if phase_controller.has_signal("final_boss_prep_entered"):
+        phase_controller.final_boss_prep_entered.connect(_on_final_boss_prep_entered)
 
 func _on_elite_prep_entered() -> void:
     elite_prep_requested = true
 
 func _on_boss_prep_entered() -> void:
     boss_prep_requested = true
+
+func _on_final_boss_prep_entered() -> void:
+    final_boss_prep_requested = true
 
 func enter_elite_prep() -> void:
     var run_state := get_node_or_null("/root/RunState")
@@ -158,6 +168,17 @@ func enter_boss_prep() -> void:
         open_regular_upgrade()
         return
     call_deferred("_finish_boss_prep")
+
+func enter_final_boss_prep() -> void:
+    var run_state := get_node_or_null("/root/RunState")
+    if run_state != null:
+        run_state.phase = "final_boss_prep"
+    absorb_all_xp_pickups()
+    if can_level_up():
+        pending_final_boss_spawn_after_upgrade = true
+        open_regular_upgrade()
+        return
+    spawn_final_boss()
 
 func can_level_up() -> bool:
     var run_state := get_node_or_null("/root/RunState")
@@ -201,9 +222,6 @@ func spawn_elites() -> void:
     _spawn_special(EliteThunderSigilsScene, "EliteThunderSigils", Vector2(500, -180))
 
 func spawn_boss() -> void:
-    if stage_boss_defeated:
-        spawn_final_boss()
-        return
     spawn_stage_boss()
 
 func spawn_stage_boss() -> void:
@@ -227,7 +245,6 @@ func on_stage_boss_defeated() -> void:
         return
 
     stage_boss_defeated = true
-    pending_final_boss_spawn = true
     run_state.phase = "boss_reward"
     var upgrade_catalog: Node = get_node_or_null("/root/UpgradeCatalog")
     var choices: Array[String] = []
@@ -267,10 +284,6 @@ func _resume_pending_special_flow() -> bool:
     if run_state == null or run_state.phase != "normal":
         return false
 
-    if pending_final_boss_spawn:
-        pending_final_boss_spawn = false
-        spawn_final_boss()
-        return true
     if pending_stage_boss_spawn_after_upgrade:
         if can_level_up():
             open_regular_upgrade()
@@ -278,6 +291,14 @@ func _resume_pending_special_flow() -> bool:
         pending_stage_boss_spawn_after_upgrade = false
         run_state.phase = "boss_prep"
         call_deferred("_finish_boss_prep")
+        return true
+    if pending_final_boss_spawn_after_upgrade:
+        if can_level_up():
+            open_regular_upgrade()
+            return true
+        pending_final_boss_spawn_after_upgrade = false
+        run_state.phase = "final_boss_prep"
+        spawn_final_boss()
         return true
     if pending_elite_spawn_after_upgrade:
         if can_level_up():
@@ -303,6 +324,17 @@ func _can_enter_elite_prep() -> bool:
 func _can_enter_boss_prep() -> bool:
     var run_state := get_node_or_null("/root/RunState")
     return run_state != null and run_state.phase == "normal" and not _has_active_elites() and not _has_active_boss()
+
+func _can_enter_final_boss_prep() -> bool:
+    var run_state := get_node_or_null("/root/RunState")
+    return (
+        run_state != null
+        and run_state.phase == "normal"
+        and stage_boss_defeated
+        and not final_boss_spawned
+        and not _has_active_elites()
+        and not _has_active_boss()
+    )
 
 func _has_active_elites() -> bool:
     return _has_named_child("EliteSwordwheel") or _has_named_child("EliteThunderSigils")
@@ -347,9 +379,10 @@ func _finish_boss_prep() -> void:
 func _reset_special_flow() -> void:
     elite_prep_requested = false
     boss_prep_requested = false
+    final_boss_prep_requested = false
     pending_elite_spawn_after_upgrade = false
     pending_stage_boss_spawn_after_upgrade = false
-    pending_final_boss_spawn = false
+    pending_final_boss_spawn_after_upgrade = false
     stage_boss_defeated = false
     final_boss_spawned = false
     result_shown = false

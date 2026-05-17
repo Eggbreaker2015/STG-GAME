@@ -194,6 +194,32 @@ func run() -> Array[String]:
                     if int(live_run_state.hp) >= hp_before:
                         failures.append("enemy bullet did not threaten the player loop")
 
+        var special_ranged_scenes := {
+            "EliteSwordwheel": load("res://scenes/enemies/elite_swordwheel.tscn"),
+            "EliteThunderSigils": load("res://scenes/enemies/elite_thunder_sigils.tscn"),
+            "BossSwordDemon": load("res://scenes/bosses/boss_sword_demon.tscn"),
+            "BossFallenImmortal": load("res://scenes/bosses/boss_fallen_immortal.tscn")
+        }
+        for enemy_name in special_ranged_scenes.keys():
+            var special_scene: PackedScene = special_ranged_scenes[enemy_name]
+            if special_scene == null:
+                failures.append("%s scene missing from ranged pressure harness" % enemy_name)
+                continue
+            var special_enemy: Area2D = special_scene.instantiate()
+            special_enemy.name = enemy_name
+            game_root.add_child(special_enemy)
+            await tree.process_frame
+            if special_enemy.get("fire_interval") == null or float(special_enemy.get("fire_interval")) <= 0.0:
+                failures.append("%s has no configured ranged cadence" % enemy_name)
+            else:
+                special_enemy.set("fire_cooldown", 0.0)
+                special_enemy._process(0.05)
+                var special_bullet: Area2D = special_enemy.fire_at_target(runtime_player.global_position)
+                if special_bullet == null or special_bullet.get_parent() != game_root:
+                    failures.append("%s did not produce automatic projectile pressure" % enemy_name)
+            special_enemy.queue_free()
+            await tree.process_frame
+
     game_root.queue_free()
     await tree.process_frame
     run_state.free()

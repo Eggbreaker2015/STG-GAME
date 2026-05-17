@@ -7,6 +7,9 @@ func _ready() -> void:
     move_speed = 185.0
     xp_value = 55
     collision_radius = 22.0
+    fire_interval = 0.85
+    bullet_speed = 380.0
+    fire_cooldown = 0.2
     hp = max_hp
 
 func _process(delta: float) -> void:
@@ -23,6 +26,7 @@ func _process(delta: float) -> void:
     global_position += velocity * delta
     _check_bullet_hits()
     _check_player_contact(player)
+    _update_fire(player, delta)
 
     if not DESPAWN_BOUNDS.has_point(global_position):
         queue_free()

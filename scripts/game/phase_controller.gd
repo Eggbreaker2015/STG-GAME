@@ -2,6 +2,7 @@ extends Node
 
 signal elite_prep_entered
 signal boss_prep_entered
+signal final_boss_prep_entered
 
 var timeline: Array = []
 var elapsed := 0.0
@@ -25,5 +26,7 @@ func _process(delta: float) -> void:
                 elite_prep_entered.emit()
             "boss_prep":
                 boss_prep_entered.emit()
+            "final_boss_prep":
+                final_boss_prep_entered.emit()
             _:
                 pass

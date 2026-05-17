@@ -36,6 +36,10 @@ text = "HP --"
 layout_mode = 2
 text = "XP --"
 
+[node name="TimerLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Time --:--"
+
 [node name="LevelLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Level --"
@@ -43,3 +47,7 @@ text = "Level --"
 [node name="PhaseLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Phase --"
+
+[node name="NodeLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Node --"
