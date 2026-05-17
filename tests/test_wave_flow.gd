@@ -4,6 +4,12 @@ var tree: SceneTree
 
 func run() -> Array[String]:
     var failures: Array[String] = []
+    var upgrade_catalog: Node = Engine.get_main_loop().root.get_node_or_null("UpgradeCatalog")
+    if upgrade_catalog == null or not upgrade_catalog.has_method("get_boss_reward_choices"):
+        failures.append("boss reward choice builder missing")
+    elif upgrade_catalog.get_boss_reward_choices(["co_resonance"]).has("co_resonance"):
+        failures.append("selected boss reward was not removed from boss pool")
+
     var wave_catalog := tree.root.get_node_or_null("WaveCatalog")
     if wave_catalog == null or not wave_catalog.has_method("get_mvp_timeline"):
         failures.append("wave catalog missing MVP timeline")
@@ -18,11 +24,38 @@ func run() -> Array[String]:
         failures.append("game root scene missing")
         return failures
 
+    var elite_swordwheel_scene := load("res://scenes/enemies/elite_swordwheel.tscn")
+    if elite_swordwheel_scene == null:
+        failures.append("elite swordwheel scene missing")
+
+    var elite_thunder_sigils_scene := load("res://scenes/enemies/elite_thunder_sigils.tscn")
+    if elite_thunder_sigils_scene == null:
+        failures.append("elite thunder sigils scene missing")
+
+    var boss_sword_demon_scene := load("res://scenes/bosses/boss_sword_demon.tscn")
+    if boss_sword_demon_scene == null:
+        failures.append("boss sword demon scene missing")
+
+    var boss_fallen_immortal_scene := load("res://scenes/bosses/boss_fallen_immortal.tscn")
+    if boss_fallen_immortal_scene == null:
+        failures.append("boss fallen immortal scene missing")
+
+    var result_overlay_scene := load("res://scenes/ui/result_overlay.tscn")
+    if result_overlay_scene == null:
+        failures.append("result overlay scene missing")
+
     var game_root: Node2D = game_root_scene.instantiate()
     tree.root.add_child(game_root)
     tree.current_scene = game_root
     await tree.process_frame
     await tree.process_frame
+
+    if not game_root.has_method("enter_boss_prep"):
+        failures.append("game root boss prep entry missing")
+    if game_root.get_node_or_null("PhaseController") == null:
+        failures.append("phase controller missing from runtime game root")
+    if game_root.get_node_or_null("CanvasLayer/ResultOverlay") == null:
+        failures.append("result overlay missing from runtime game root")
 
     var spawn_director := game_root.get_node_or_null("SpawnDirector")
     if spawn_director == null:
@@ -34,7 +67,59 @@ func run() -> Array[String]:
     elif spawned_enemy.get("is_wave_configured") != true:
         failures.append("spawned enemy was not configured through wave setup")
 
+    var run_state: Node = tree.root.get_node_or_null("RunState")
+    if run_state == null:
+        failures.append("run state missing from smoke harness")
+    else:
+        var pickup = pickup_scene.instantiate()
+        pickup.set("xp_value", 25)
+        pickup.global_position = Vector2(320, 320)
+        game_root.add_child(pickup)
+        var xp_before := int(run_state.xp)
+        game_root.absorb_all_xp_pickups()
+        await tree.process_frame
+        if int(run_state.xp) != xp_before + 25:
+            failures.append("boss prep pickup vacuum did not collect xp")
+
+        run_state.phase = "normal"
+        run_state.xp = 0
+        game_root.enter_boss_prep()
+        await tree.process_frame
+        if game_root.get_node_or_null("BossSwordDemon") == null:
+            failures.append("boss prep did not spawn the stage boss")
+
+        game_root.on_final_boss_defeated()
+        await tree.process_frame
+        var victory_overlay := game_root.get_node_or_null("CanvasLayer/ResultOverlay")
+        if run_state.result != "victory":
+            failures.append("final boss defeat did not mark the run as victory")
+        if victory_overlay == null or not victory_overlay.visible:
+            failures.append("victory result overlay did not appear")
+        tree.paused = false
+
     game_root.queue_free()
+    await tree.process_frame
+
+    var defeat_root: Node2D = game_root_scene.instantiate()
+    tree.root.add_child(defeat_root)
+    tree.current_scene = defeat_root
+    await tree.process_frame
+
+    var defeat_run_state: Node = tree.root.get_node_or_null("RunState")
+    if defeat_run_state == null:
+        failures.append("run state missing for defeat overlay verification")
+    else:
+        defeat_run_state.hp = 0
+        defeat_root.on_player_defeated()
+        await tree.process_frame
+        var defeat_overlay := defeat_root.get_node_or_null("CanvasLayer/ResultOverlay")
+        if defeat_run_state.result != "defeat":
+            failures.append("player defeat did not mark the run as defeat")
+        if defeat_overlay == null or not defeat_overlay.visible:
+            failures.append("defeat result overlay did not appear")
+        tree.paused = false
+
+    defeat_root.queue_free()
     await tree.process_frame
 
     return failures
